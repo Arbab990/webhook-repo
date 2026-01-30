@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechStaX Dashboard</title>
+    <style>
+        /* Minimalist Design as requested */
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f9fafb; color: #333; padding: 40px; }
+        .container { max-width: 700px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        h2 { text-align: center; margin-bottom: 30px; font-weight: 300; letter-spacing: 1px; }
+        
+        .event-card {
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 5px solid #ddd;
+            background: #fafafa;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+
+        /* Color coding by Action Type */
+        .PUSH { border-left-color: #3b82f6; background-color: #eff6ff; } /* Blue */
+        .PULL_REQUEST { border-left-color: #f59e0b; background-color: #fef3c7; } /* Orange */
+        .MERGE { border-left-color: #10b981; background-color: #d1fae5; } /* Green */
+
+        .event-text { font-size: 16px; margin-bottom: 5px; }
+        .timestamp { font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        /* Auto-refresh indicator */
+        .status { text-align: center; font-size: 12px; color: #9ca3af; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Recent Repository Actions</h2>
+        <div id="events-container">
+            <p style="text-align:center; color:#999;">Waiting for updates...</p>
+        </div>
+        <div class="status">Auto-refreshing every 15 seconds</div>
+    </div>
+
+    <script>
+        // 1. Function to fetch data from our Python backend
+        async function fetchEvents() {
+            try {
+                const response = await fetch('/events');
+                const events = await response.json();
+                const container = document.getElementById('events-container');
+
+                if (events.length === 0) return;
+
+                container.innerHTML = ''; // Clear the waiting message
+
+                events.forEach(event => {
+                    // format text based on Action type
+                    let text = "";
+                    if (event.action === "PUSH") {
+                        text = `<strong>${event.author}</strong> pushed to <strong>${event.to_branch}</strong>`;
+                    } else if (event.action === "PULL_REQUEST") {
+                        text = `<strong>${event.author}</strong> submitted a pull request from <strong>${event.from_branch}</strong> to <strong>${event.to_branch}</strong>`;
+                    } else if (event.action === "MERGE") {
+                        text = `<strong>${event.author}</strong> merged branch <strong>${event.from_branch}</strong> to <strong>${event.to_branch}</strong>`;
+                    }
+
+                    // Create the HTML card
+                    const card = `
+                        <div class="event-card ${event.action}">
+                            <div class="event-text">${text}</div>
+                            <div class="timestamp">${event.timestamp}</div>
+                        </div>
+                    `;
+                    container.innerHTML += card;
+                });
+
+            } catch (err) {
+                console.error("Error fetching events:", err);
+            }
+        }
+
+        // 2. Poll every 15 seconds
+        setInterval(fetchEvents, 15000);
+
+        // 3. Run immediately on load
+        fetchEvents();
+    </script>
+</body>
+</html>
